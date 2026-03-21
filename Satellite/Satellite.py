@@ -1,5 +1,5 @@
 import pygame
-from Physics import orbit_calculation
+from Physics import orbit_calculation, satellite_orbit_calculation
 from GameSettings import (
     SIZE_X,
     SIZE_Y,
@@ -7,7 +7,12 @@ from GameSettings import (
     CENTER_EARTH_Y,
     SATELLITE_RADIUS,
     BACKGROUND_COLOR,
-    PLANET_COLOR,
+    EARTH_COLOR,
+    MOON_WIDTH,
+    EARTH_WIDTH,
+    CENTER_MOON_X,
+    CENTER_MOON_Y,
+    MOON_COLOR,
     SATELLITE_COLOR,
     BUTTON_RECT,
     BUTTON_COLOR,
@@ -17,6 +22,8 @@ from GameSettings import (
     create_text_input,
     create_initial_state,
 )
+
+SUBSTEPS = 5  # try 5-20
 
 def main():
     screen = pygame.display.set_mode((SIZE_X, SIZE_Y))
@@ -50,30 +57,53 @@ def main():
         screen.fill(BACKGROUND_COLOR)
 
         # Draw planet
-        pygame.draw.circle(screen, PLANET_COLOR, (CENTER_EARTH_X, CENTER_EARTH_Y), 60)
-
+        pygame.draw.circle(screen, EARTH_COLOR, (CENTER_EARTH_X, CENTER_EARTH_Y), EARTH_WIDTH)
         if not state["paused"]:
-            next_x, next_y = orbit_calculation(
-                state["curr_x"],
-                state["curr_y"],
-                state["prev_x"],
-                state["prev_y"],
-                CENTER_EARTH_X,
-                CENTER_EARTH_Y,
-            )
+            for _ in range(SUBSTEPS):
+                next_x_satellite, next_y_satellite = satellite_orbit_calculation(
+                    state["curr_x_satellite"],
+                    state["curr_y_satellite"],
+                    state["prev_x_satellite"],
+                    state["prev_y_satellite"],
+                    CENTER_EARTH_X,
+                    CENTER_EARTH_Y,
+                    state["curr_x_moon"],
+                    state["curr_y_moon"],
+                )
 
-            state["prev_x"] = state["curr_x"]
-            state["prev_y"] = state["curr_y"]
-            state["curr_x"] = next_x
-            state["curr_y"] = next_y
+                state["prev_x_satellite"] = state["curr_x_satellite"]
+                state["prev_y_satellite"] = state["curr_y_satellite"]
+                state["curr_x_satellite"] = next_x_satellite
+                state["curr_y_satellite"] = next_y_satellite
 
+                next_x_moon, next_y_moon = orbit_calculation(
+                    state["curr_x_moon"],
+                    state["curr_y_moon"],
+                    state["prev_x_moon"],
+                    state["prev_y_moon"],
+                    CENTER_EARTH_X,
+                    CENTER_EARTH_Y,
+                )
+
+                state["prev_x_moon"] = state["curr_x_moon"]
+                state["prev_y_moon"] = state["curr_y_moon"]
+                state["curr_x_moon"] = next_x_moon
+                state["curr_y_moon"] = next_y_moon
         # Draw satellite
         pygame.draw.circle(
             screen,
             SATELLITE_COLOR,
-            (int(state["curr_x"]), int(state["curr_y"])),
+            (int(state["curr_x_satellite"]), int(state["curr_y_satellite"])),
             SATELLITE_RADIUS,
         )
+
+        pygame.draw.circle(
+            screen, 
+            MOON_COLOR, 
+            (int(state["curr_x_moon"]), int(state["curr_y_moon"])), 
+            MOON_WIDTH
+            )
+
 
         pygame.draw.rect(screen, INPUT_BG_COLOR, INPUT_RECT)
         pygame.draw.rect(screen, INPUT_BORDER_COLOR, INPUT_RECT, 2)
