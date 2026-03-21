@@ -1,5 +1,6 @@
 import pygame
 import math
+from VerletIntegration import verlet_integration
 pygame.init()
 
 # Screen setup
@@ -13,10 +14,12 @@ font = pygame.font.Font(None, 36)
 location = (300, 10)
 
 # Planet and satellite setup
-CenterEarthX = 400
-CenterEarthY = 300
-x = 500
-y = 400
+CenterEarthX = 600
+CenterEarthY = 400
+currX = 500
+currY = 400
+prevX = 499
+prevY = 399
 SateliteR = 10
 
 # Physics constants
@@ -24,24 +27,21 @@ G = 0.1       # gravitational constant (tweak for faster/slower sim)
 M = 1000      # mass of planet
 dt = 30/60    # time step, larger = faster simulation
 
-# Compute initial distance and direction
-dx = CenterEarthX - x
-dy = CenterEarthY - y
+dx = CenterEarthX - currX
+dy = CenterEarthY - currY
 distance = math.sqrt(dx*dx + dy*dy)
 
-# Orbital speed (circular orbit)
-speed = math.sqrt(G * M / distance)
+# orbital speed
+v = math.sqrt(G * M / distance)
 
-# Tangential direction (perpendicular to radius vector)
-vx = -dy
-vy = dx
-mag = math.sqrt(vx*vx + vy*vy)
-vx /= mag
-vy /= mag
+# perpendicular direction
+vx = -dy / distance * v
+vy = dx / distance * v
 
-# Apply orbital speed
-vx *= speed
-vy *= speed
+# encode velocity into previous position
+prevX = currX - vx * dt
+prevY = currY - vy * dt
+
 
 clock = pygame.time.Clock()
 running = True
@@ -56,25 +56,27 @@ while running:
     # Draw planet
     pygame.draw.circle(screen, (0, 0, 255), (CenterEarthX, CenterEarthY), 60)
 
-    # Compute distance vector to planet
-    dx = CenterEarthX - x
-    dy = CenterEarthY - y
+    # Calculate distance from center of earth
+    dx = CenterEarthX - currX
+    dy = CenterEarthY - currY
     distance = math.sqrt(dx*dx + dy*dy)
 
-    # Normalize direction
-    dx /= distance
-    dy /= distance
-
-    # Gravitational acceleration
+    # Find gravitational Force
     force = G * M / (distance * distance)
-    ax = dx * force
-    ay = dy * force
 
-    # Update velocity and position
-    vx += ax * dt
-    vy += ay * dt
-    x += vx * dt
-    y += vy * dt
+    # Calculate acceleration 
+    ax = (dx / distance) * force
+    ay = (dy / distance) * force
+    
+    # Compute next position
+    x = verlet_integration(currX, prevX, ax, dt)
+    y = verlet_integration(currY, prevY, ay, dt)
+
+    # Update positioning
+    prevX = currX
+    prevY = currY
+    currX = x
+    currY = y
 
     # Draw satellite
     pygame.draw.circle(screen, (255, 0, 0), (int(x), int(y)), SateliteR)
